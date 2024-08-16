@@ -1,0 +1,16 @@
+{
+  "name": "crautos",
+  "version": "1.0.0",
+  "description": "web scraper for crautos.com",
+  "main": "cars.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "axios": "^0.21.4",
+    "cheerio": "^1.0.0-rc.10",
+    "express": "^4.19.2"
+  }
+}

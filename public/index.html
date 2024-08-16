@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buscar Vehículos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <h1 class="my-4">Buscar Vehículos</h1>
+        <form id="searchForm" class="row g-3">
+            <div class="col-md-4">
+                <label for="model" class="form-label">Modelo</label>
+                <input type="text" class="form-control" id="model" name="model" placeholder="Ej. TACOMA">
+            </div>
+            <div class="col-md-2">
+                <label for="minYear" class="form-label">Año Mínimo</label>
+                <input type="number" class="form-control" id="minYear" name="minYear" placeholder="Desde">
+            </div>
+            <div class="col-md-2">
+                <label for="maxYear" class="form-label">Año Máximo</label>
+                <input type="number" class="form-control" id="maxYear" name="maxYear" placeholder="Hasta">
+            </div>
+            <div class="col-md-2">
+                <label for="minKms" class="form-label">Kilometraje Mínimo</label>
+                <input type="number" class="form-control" id="minKms" name="minKms" placeholder="Mín Kms">
+            </div>
+            <div class="col-md-2">
+                <label for="maxKms" class="form-label">Kilometraje Máximo</label>
+                <input type="number" class="form-control" id="maxKms" name="maxKms" placeholder="Máx Kms">
+            </div>
+            <div class="col-md-4">
+                <label for="color" class="form-label">Color</label>
+                <input type="text" class="form-control" id="color" name="color" placeholder="Ej. BLANCO">
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary">Buscar</button>
+            </div>
+        </form>
+        <hr>
+        <div id="results"></div>
+    </div>
+
+    <script>
+        document.getElementById('searchForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<p id="placeholder" class="text-center">Buscando resultados, esto puede tardar unos segundos...</p>';
+
+            const formData = new FormData(e.target);
+            const params = new URLSearchParams(formData);
+
+            const response = await fetch(`/fetch-cars?${params.toString()}`);
+            const cars = await response.json();
+
+            resultsDiv.innerHTML = ''; // Clear the placeholder
+
+            if (cars.length > 0) {
+                cars.forEach(car => {
+                    const priceColon = car.priceColon || '';
+                    const priceUSD = car.priceUSD || '';
+                    let priceDisplay = priceColon;
+
+                    if (priceUSD) {
+                        priceDisplay += ` / ${priceUSD}`;
+                    }
+
+                    const carHTML = `
+                        <div class="card mb-3">
+                            <div class="card-body">
+                                <h5 class="card-title">${car.title}</h5>
+                                <p class="card-text">
+                                    <strong>Precio:</strong> ${priceDisplay}<br>
+                                    <strong>Kilometraje:</strong> ${car.details.kilometraje}<br>
+                                    <strong>Combustible:</strong> ${car.details.fuel}, <strong>Transmisión:</strong> ${car.details.transmission}<br>
+                                    <strong>Estilo:</strong> ${car.details.style}, <strong>Color:</strong> ${car.details.exteriorColor}<br>
+                                    <strong>Provincia:</strong> ${car.details.province}
+                                </p>
+                                <a href="${car.details.url}" target="_blank" class="btn btn-info">Ver Detalles</a>
+                            </div>
+                        </div>
+                    `;
+                    resultsDiv.innerHTML += carHTML;
+                });
+            } else {
+                resultsDiv.innerHTML = '<p class="text-center">No se encontraron resultados.</p>';
+            }
+        });
+    </script>
+</body>
+</html>
