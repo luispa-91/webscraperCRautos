@@ -3,42 +3,114 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Buscar Vehículos</title>
+    <title>Encuentra tu Auto Ideal</title>
+    <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- External Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #fdfdfd;
+            font-family: 'Poppins', sans-serif;
+            color: #2c3e50;
+        }
+        h1 {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .btn-primary {
+            background-color: #f76c6c;
+            border-color: #f76c6c;
+            transition: background-color 0.3s ease, transform 0.3s ease;
+        }
+        .btn-primary:hover {
+            background-color: #ff7f7f;
+            border-color: #ff7f7f;
+            transform: translateY(-3px);
+        }
+        .form-control {
+            border-radius: 10px;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        .form-control:focus {
+            border-color: #f76c6c;
+            box-shadow: 0px 0px 5px rgba(247, 108, 108, 0.5);
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0px 5px 15px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0px 10px 20px rgba(0, 0, 0, 0.15);
+        }
+        .card img {
+            border-radius: 15px 0 0 15px;
+        }
+        .search-bar {
+            padding: 20px;
+            border-radius: 20px;
+            background-color: #fff;
+            box-shadow: 0px 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        .search-bar input {
+            height: 50px;
+            border: 2px solid #ececec;
+        }
+        .search-bar button {
+            height: 50px;
+            border-radius: 10px;
+        }
+        .result-card {
+            background-color: #fff;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .result-card h5 {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .result-card p {
+            color: #7f8c8d;
+        }
+        hr {
+            border-color: #ececec;
+        }
+    </style>
 </head>
 <body>
-    <div class="container">
-        <h1 class="my-4">Buscar Vehículos</h1>
-        <form id="searchForm" class="row g-3">
-            <div class="col-md-4">
-                <label for="model" class="form-label">Modelo</label>
-                <input type="text" class="form-control" id="model" name="model" placeholder="Ej. TACOMA">
-            </div>
-            <div class="col-md-2">
-                <label for="minYear" class="form-label">Año Mínimo</label>
-                <input type="number" class="form-control" id="minYear" name="minYear" placeholder="Desde">
-            </div>
-            <div class="col-md-2">
-                <label for="maxYear" class="form-label">Año Máximo</label>
-                <input type="number" class="form-control" id="maxYear" name="maxYear" placeholder="Hasta">
-            </div>
-            <div class="col-md-2">
-                <label for="minKms" class="form-label">Kilometraje Mínimo</label>
-                <input type="number" class="form-control" id="minKms" name="minKms" placeholder="Mín Kms">
-            </div>
-            <div class="col-md-2">
-                <label for="maxKms" class="form-label">Kilometraje Máximo</label>
-                <input type="number" class="form-control" id="maxKms" name="maxKms" placeholder="Máx Kms">
-            </div>
-            <div class="col-md-4">
-                <label for="color" class="form-label">Color</label>
-                <input type="text" class="form-control" id="color" name="color" placeholder="Ej. BLANCO">
-            </div>
-            <div class="col-12">
-                <button type="submit" class="btn btn-primary">Buscar</button>
-            </div>
-        </form>
-        <hr>
+    <div class="container mt-5">
+        <h1 class="text-center mb-4">Buscar Vehículos</h1>
+        <div class="search-bar p-4 mb-5">
+            <form id="searchForm" class="row g-3">
+                <div class="col-md-4">
+                    <input type="text" class="form-control" id="model" name="model" placeholder="Modelo">
+                </div>
+                <div class="col-md-2">
+                    <input type="number" class="form-control" id="minYear" name="minYear" placeholder="Año Mínimo">
+                </div>
+                <div class="col-md-2">
+                    <input type="number" class="form-control" id="maxYear" name="maxYear" placeholder="Año Máximo">
+                </div>
+                <div class="col-md-2">
+                    <input type="number" class="form-control" id="minKms" name="minKms" placeholder="Kilometraje Mínimo">
+                </div>
+                <div class="col-md-2">
+                    <input type="number" class="form-control" id="maxKms" name="maxKms" placeholder="Kilometraje Máximo">
+                </div>
+                <div class="col-md-4">
+                    <input type="text" class="form-control" id="color" name="color" placeholder="Color">
+                </div>
+                <div class="col-12 text-center">
+                    <button type="submit" class="btn btn-primary px-4">Buscar</button>
+                </div>
+            </form>
+        </div>
+        <hr class="my-4">
         <div id="results"></div>
     </div>
 
@@ -46,7 +118,7 @@
         document.getElementById('searchForm').addEventListener('submit', async function (e) {
             e.preventDefault();
             const resultsDiv = document.getElementById('results');
-            resultsDiv.innerHTML = '<p id="placeholder" class="text-center">Buscando resultados, esto puede tardar unos segundos...</p>';
+            resultsDiv.innerHTML = '<p class="text-center">Buscando resultados, esto puede tardar unos segundos...</p>';
 
             const formData = new FormData(e.target);
             const params = new URLSearchParams(formData);
@@ -54,7 +126,7 @@
             const response = await fetch(`/fetch-cars?${params.toString()}`);
             const cars = await response.json();
 
-            resultsDiv.innerHTML = ''; // Clear the placeholder
+            resultsDiv.innerHTML = '';
 
             if (cars.length > 0) {
                 cars.forEach(car => {
@@ -71,7 +143,7 @@
                             <div class="row g-0">
                                 <div class="col-md-3">
                                     <a href="${car.details.url}" target="_blank" class="btn btn-primary">
-                                        <img src="${car.details.imageUrl}" class="img-fluid rounded-start" alt="${car.title}">
+                                        <img src="${car.details.imageUrl}" class="img-fluid" alt="${car.title}">
                                     </a>
                                 </div>
                                 <div class="col-md-9">
