@@ -25,7 +25,10 @@ async function fetchCarDetails(url) {
             detailsTable[key] = value;
         });
 
-        // Return the extracted details
+        // Extract the first image URL
+        const firstImage = $('img[src*="clasificados/usados"]').attr('src');
+
+        // Return the extracted details along with the image URL
         return {
             cilindrada: detailsTable['Cilindrada'] || '',
             passengers: detailsTable['# de pasajeros'] || '',
@@ -41,6 +44,7 @@ async function fetchCarDetails(url) {
             style: detailsTable['Estilo'] || '',
             exteriorColor: detailsTable['Color exterior'] || '',
             interiorColor: detailsTable['Color interior'] || '',
+            imageUrl: firstImage ? `${firstImage}` : null, // Include the full image URL
             url: fullUrl // Include the full URL in the details
         };
     } catch (error) {

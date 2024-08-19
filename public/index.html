@@ -68,16 +68,25 @@
 
                     const carHTML = `
                         <div class="card mb-3">
-                            <div class="card-body">
-                                <h5 class="card-title">${car.title}</h5>
-                                <p class="card-text">
-                                    <strong>Precio:</strong> ${priceDisplay}<br>
-                                    <strong>Kilometraje:</strong> ${car.details.kilometraje}<br>
-                                    <strong>Combustible:</strong> ${car.details.fuel}, <strong>Transmisión:</strong> ${car.details.transmission}<br>
-                                    <strong>Estilo:</strong> ${car.details.style}, <strong>Color:</strong> ${car.details.exteriorColor}<br>
-                                    <strong>Provincia:</strong> ${car.details.province}
-                                </p>
-                                <a href="${car.details.url}" target="_blank" class="btn btn-info">Ver Detalles</a>
+                            <div class="row g-0">
+                                <div class="col-md-3">
+                                    <a href="${car.details.url}" target="_blank" class="btn btn-primary">
+                                        <img src="${car.details.imageUrl}" class="img-fluid rounded-start" alt="${car.title}">
+                                    </a>
+                                </div>
+                                <div class="col-md-9">
+                                    <div class="card-body">
+                                        <h5 class="card-title">${car.title}</h5>
+                                        <p class="card-text">
+                                            <strong>Precio:</strong> ${priceDisplay}<br>
+                                            <strong>Kilometraje:</strong> ${car.details.kilometraje}<br>
+                                            <strong>Combustible:</strong> ${car.details.fuel}, <strong>Transmisión:</strong> ${car.details.transmission}<br>
+                                            <strong>Estilo:</strong> ${car.details.style}, <strong>Color:</strong> ${car.details.exteriorColor}<br>
+                                            <strong>Provincia:</strong> ${car.details.province}
+                                        </p>
+                                        <a href="${car.details.url}" target="_blank" class="btn btn-primary">Ver Detalles</a>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     `;
