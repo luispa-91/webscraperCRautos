@@ -1,173 +1,662 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Encuentra tu Auto Ideal</title>
-    <!-- Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- External Font -->
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
-    <style>
-        body {
-            background-color: #fdfdfd;
-            font-family: 'Poppins', sans-serif;
-            color: #2c3e50;
-        }
-        h1 {
-            font-weight: bold;
-            color: #2c3e50;
-        }
-        .btn-primary {
-            background-color: #f76c6c;
-            border-color: #f76c6c;
-            transition: background-color 0.3s ease, transform 0.3s ease;
-        }
-        .btn-primary:hover {
-            background-color: #ff7f7f;
-            border-color: #ff7f7f;
-            transform: translateY(-3px);
-        }
-        .form-control {
-            border-radius: 10px;
-            transition: border-color 0.3s ease, box-shadow 0.3s ease;
-        }
-        .form-control:focus {
-            border-color: #f76c6c;
-            box-shadow: 0px 0px 5px rgba(247, 108, 108, 0.5);
-        }
-        .card {
-            border: none;
-            border-radius: 15px;
-            box-shadow: 0px 5px 15px rgba(0, 0, 0, 0.1);
-            overflow: hidden;
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-        }
-        .card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0px 10px 20px rgba(0, 0, 0, 0.15);
-        }
-        .card img {
-            border-radius: 15px 0 0 15px;
-        }
-        .search-bar {
-            padding: 20px;
-            border-radius: 20px;
-            background-color: #fff;
-            box-shadow: 0px 5px 15px rgba(0, 0, 0, 0.05);
-        }
-        .search-bar input {
-            height: 50px;
-            border: 2px solid #ececec;
-        }
-        .search-bar button {
-            height: 50px;
-            border-radius: 10px;
-        }
-        .result-card {
-            background-color: #fff;
-            border-radius: 20px;
-            padding: 20px;
-            margin-bottom: 20px;
-        }
-        .result-card h5 {
-            font-weight: bold;
-            color: #2c3e50;
-        }
-        .result-card p {
-            color: #7f8c8d;
-        }
-        hr {
-            border-color: #ececec;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Encuentra tu Auto Ideal</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --accent: #f76c6c;
+      --accent-2: #ff7f7f;
+      --ink: #1f2d3d;
+      --muted: #6c7a89;
+      --card: #ffffff;
+      --bg: #f6f7fb;
+      --border: #e9ecf2;
+    }
+
+    body{
+      background: radial-gradient(1200px 600px at 20% 0%, rgba(247,108,108,.12), transparent 55%),
+                  radial-gradient(1200px 600px at 90% 20%, rgba(67,97,238,.10), transparent 50%),
+                  var(--bg);
+      font-family: 'Poppins', sans-serif;
+      color: var(--ink);
+    }
+
+    .app-shell{
+      max-width: 1100px;
+      margin: 32px auto;
+      padding: 0 16px;
+    }
+
+    .hero{
+      background: linear-gradient(135deg, rgba(247,108,108,.16), rgba(255,255,255,.85));
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 22px 22px;
+      box-shadow: 0 10px 24px rgba(0,0,0,.06);
+    }
+
+    .hero h1{
+      margin: 0;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .hero p{
+      margin: 6px 0 0;
+      color: var(--muted);
+    }
+
+    .panel{
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: 0 10px 24px rgba(0,0,0,.06);
+    }
+
+    .panel-header{
+      padding: 18px 18px 0;
+    }
+
+    .panel-body{
+      padding: 18px;
+    }
+
+    .form-control, .form-select{
+      border-radius: 14px;
+      border-color: var(--border);
+      min-height: 44px;
+    }
+
+    .form-control:focus, .form-select:focus{
+      border-color: rgba(247,108,108,.65);
+      box-shadow: 0 0 0 .25rem rgba(247,108,108,.20);
+    }
+
+    .btn-accent{
+      background: var(--accent);
+      border-color: var(--accent);
+      border-radius: 14px;
+      padding: 10px 16px;
+      font-weight: 600;
+      transition: transform .15s ease, background-color .15s ease;
+    }
+    .btn-accent:hover{
+      background: var(--accent-2);
+      border-color: var(--accent-2);
+      transform: translateY(-1px);
+    }
+
+    .btn-soft{
+      border-radius: 14px;
+      padding: 10px 16px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+
+    .hint{
+      font-size: .9rem;
+      color: var(--muted);
+    }
+
+    .divider{
+      height: 1px;
+      background: var(--border);
+      margin: 14px 0;
+    }
+
+    .results-header{
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    .pill{
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.9);
+      color: var(--muted);
+      font-size: .92rem;
+    }
+
+    .card-car{
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 10px 24px rgba(0,0,0,.06);
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+    .card-car:hover{
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px rgba(0,0,0,.08);
+    }
+
+    .car-img{
+      width: 100%;
+      height: 160px;
+      object-fit: cover;
+      background: #f1f3f8;
+    }
+
+    .badge-soft{
+      background: rgba(247,108,108,.12);
+      color: #a63d3d;
+      border: 1px solid rgba(247,108,108,.25);
+      font-weight: 600;
+    }
+
+    .badge-neutral{
+      background: rgba(31,45,61,.06);
+      color: rgba(31,45,61,.85);
+      border: 1px solid rgba(31,45,61,.10);
+      font-weight: 600;
+    }
+
+    .car-title{
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin: 0 0 8px;
+    }
+
+    .car-meta{
+      color: var(--muted);
+      font-size: .95rem;
+      line-height: 1.35rem;
+    }
+
+    .loading{
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: var(--muted);
+      padding: 16px 0;
+    }
+
+    .spinner{
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid rgba(0,0,0,.12);
+      border-top-color: var(--accent);
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin{ to{ transform: rotate(360deg); } }
+
+    details summary{
+      cursor: pointer;
+      user-select: none;
+      font-weight: 600;
+      color: var(--ink);
+      list-style: none;
+    }
+    details summary::-webkit-details-marker{ display:none; }
+
+    .summary-row{
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0 0;
+    }
+
+    .footer-note{
+      color: var(--muted);
+      font-size: .9rem;
+      margin-top: 10px;
+    }
+  </style>
 </head>
+
 <body>
-    <div class="container mt-5">
-        <h1 class="text-center mb-4">Buscar Vehículos</h1>
-        <div class="search-bar p-4 mb-5">
-            <form id="searchForm" class="row g-3">
-                <div class="col-md-4">
-                    <input type="text" class="form-control" id="model" name="model" placeholder="Modelo">
-                </div>
-                <div class="col-md-2">
-                    <input type="number" class="form-control" id="minYear" name="minYear" placeholder="Año Mínimo">
-                </div>
-                <div class="col-md-2">
-                    <input type="number" class="form-control" id="maxYear" name="maxYear" placeholder="Año Máximo">
-                </div>
-                <div class="col-md-2">
-                    <input type="number" class="form-control" id="minKms" name="minKms" placeholder="Kilometraje Mínimo">
-                </div>
-                <div class="col-md-2">
-                    <input type="number" class="form-control" id="maxKms" name="maxKms" placeholder="Kilometraje Máximo">
-                </div>
-                <div class="col-md-4">
-                    <input type="text" class="form-control" id="color" name="color" placeholder="Color">
-                </div>
-                <div class="col-12 text-center">
-                    <button type="submit" class="btn btn-primary px-4">Buscar</button>
-                </div>
-            </form>
+  <div class="app-shell">
+    <div class="hero mb-3">
+      <div class="d-flex align-items-start justify-content-between flex-wrap gap-3">
+        <div>
+          <h1>Buscar Vehículos</h1>
+          <p>Un buscador más potente (y bonito) para CRAutos + tu filtro de kilometraje min/max.</p>
         </div>
-        <hr class="my-4">
-        <div id="results"></div>
+        <div class="pill">
+          <span>Tip:</span>
+          <span>Usá “Filtros avanzados” para afinar sin ruido.</span>
+        </div>
+      </div>
     </div>
 
-    <script>
-        document.getElementById('searchForm').addEventListener('submit', async function (e) {
-            e.preventDefault();
-            const resultsDiv = document.getElementById('results');
-            resultsDiv.innerHTML = '<p class="text-center">Buscando resultados, esto puede tardar unos segundos...</p>';
+    <div class="panel">
+      <div class="panel-header">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <div>
+            <div class="fw-bold">Filtros</div>
+            <div class="hint">Lo básico arriba. Lo avanzado queda colapsado para mantenerlo simple.</div>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-soft" id="btnClear">Limpiar</button>
+            <button type="submit" form="searchForm" class="btn btn-accent">Buscar</button>
+          </div>
+        </div>
+        <div class="divider"></div>
+      </div>
 
-            const formData = new FormData(e.target);
-            const params = new URLSearchParams(formData);
+      <div class="panel-body">
+        <form id="searchForm" class="row g-3">
+          <!-- BASIC -->
+          <div class="col-12 col-md-4">
+            <label class="form-label">Marca</label>
+            <select class="form-select" id="brand" name="brand"></select>
+          </div>
 
-            const response = await fetch(`/fetch-cars?${params.toString()}`);
-            const cars = await response.json();
+          <div class="col-12 col-md-4">
+            <label class="form-label">Modelo (texto)</label>
+            <input type="text" class="form-control" id="model" name="model" placeholder="Ej: Hilux, Corolla, CR-V">
+          </div>
 
-            resultsDiv.innerHTML = '';
+          <div class="col-6 col-md-2">
+            <label class="form-label">Año desde</label>
+            <select class="form-select" id="yearfrom" name="yearfrom"></select>
+          </div>
 
-            if (cars.length > 0) {
-                cars.forEach(car => {
-                    const priceColon = car.priceColon || '';
-                    const priceUSD = car.priceUSD || '';
-                    let priceDisplay = priceColon;
+          <div class="col-6 col-md-2">
+            <label class="form-label">Año hasta</label>
+            <select class="form-select" id="yearto" name="yearto"></select>
+          </div>
 
-                    if (priceUSD) {
-                        priceDisplay += ` / ${priceUSD}`;
-                    }
+          <div class="col-6 col-md-3">
+            <label class="form-label">KMs mín (custom)</label>
+            <input type="number" class="form-control" id="minKms" name="minKms" min="0" step="1000" placeholder="0">
+          </div>
 
-                    const carHTML = `
-                        <div class="card mb-3">
-                            <div class="row g-0">
-                                <div class="col-md-3">
-                                    <a href="${car.details.url}" target="_blank" class="btn btn-primary">
-                                        <img src="${car.details.imageUrl}" class="img-fluid" alt="${car.title}">
-                                    </a>
-                                </div>
-                                <div class="col-md-9">
-                                    <div class="card-body">
-                                        <h5 class="card-title">${car.title}</h5>
-                                        <p class="card-text">
-                                            <strong>Precio:</strong> ${priceDisplay}<br>
-                                            <strong>Kilometraje:</strong> ${car.details.kilometraje}<br>
-                                            <strong>Combustible:</strong> ${car.details.fuel}, <strong>Transmisión:</strong> ${car.details.transmission}<br>
-                                            <strong>Estilo:</strong> ${car.details.style}, <strong>Color:</strong> ${car.details.exteriorColor}<br>
-                                            <strong>Provincia:</strong> ${car.details.province}
-                                        </p>
-                                        <a href="${car.details.url}" target="_blank" class="btn btn-primary">Ver Detalles</a>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                    resultsDiv.innerHTML += carHTML;
-                });
-            } else {
-                resultsDiv.innerHTML = '<p class="text-center">No se encontraron resultados.</p>';
-            }
+          <div class="col-6 col-md-3">
+            <label class="form-label">KMs máx (custom)</label>
+            <input type="number" class="form-control" id="maxKms" name="maxKms" min="0" step="1000" placeholder="Sin límite">
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label class="form-label">Color (exterior)</label>
+            <input type="text" class="form-control" id="color" name="color" placeholder="Ej: blanco, gris, negro...">
+          </div>
+
+          <!-- ADVANCED -->
+          <div class="col-12">
+            <details id="advancedDetails">
+              <summary class="summary-row">
+                <span>Filtros avanzados</span>
+                <span class="hint">Combustible, transmisión, provincia, puertas, precio, etc.</span>
+              </summary>
+
+              <div class="divider"></div>
+
+              <div class="row g-3">
+                <div class="col-12 col-md-4">
+                  <label class="form-label">Estilo</label>
+                  <select class="form-select" id="style" name="style"></select>
+                </div>
+
+                <div class="col-6 col-md-4">
+                  <label class="form-label">Combustible</label>
+                  <select class="form-select" id="fuel" name="fuel"></select>
+                </div>
+
+                <div class="col-6 col-md-4">
+                  <label class="form-label">Transmisión</label>
+                  <select class="form-select" id="trans" name="trans"></select>
+                </div>
+
+                <div class="col-12 col-md-4">
+                  <label class="form-label">Provincia</label>
+                  <select class="form-select" id="province" name="province"></select>
+                </div>
+
+                <div class="col-6 col-md-4">
+                  <label class="form-label"># Puertas</label>
+                  <select class="form-select" id="doors" name="doors"></select>
+                </div>
+
+                <div class="col-6 col-md-4">
+                  <label class="form-label">Mostrar</label>
+                  <select class="form-select" id="newused" name="newused"></select>
+                </div>
+
+                <div class="col-12 col-md-4">
+                  <label class="form-label">Precio desde</label>
+                  <select class="form-select" id="pricefrom" name="pricefrom"></select>
+                </div>
+
+                <div class="col-12 col-md-4">
+                  <label class="form-label">Precio hasta</label>
+                  <select class="form-select" id="priceto" name="priceto"></select>
+                </div>
+
+                <div class="col-12 col-md-4">
+                  <label class="form-label">Ordenar por</label>
+                  <select class="form-select" id="orderby" name="orderby"></select>
+                </div>
+
+                <div class="col-12 col-md-6">
+                  <label class="form-label">Financiado</label>
+                  <select class="form-select" id="financed" name="financed"></select>
+                </div>
+
+                <div class="col-12 col-md-6">
+                  <label class="form-label">Se recibe vehículo</label>
+                  <select class="form-select" id="recibe" name="recibe"></select>
+                </div>
+
+                <div class="col-12">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="splitmode" name="splitmode" value="1">
+                    <label class="form-check-label" for="splitmode">
+                      Utilizar modo <b>SPLIT</b> (igual que CRAutos)
+                    </label>
+                  </div>
+                  <div class="footer-note">Nota: tu filtro de KMs se aplica después de traer detalles, porque CRAutos no lo soporta nativamente.</div>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <!-- Hidden CRAutos fields you already used -->
+          <input type="hidden" name="lformat" value="0">
+          <input type="hidden" name="l" value="1">
+        </form>
+      </div>
+    </div>
+
+    <div class="results-header">
+      <div class="pill" id="resultsInfo">Listo para buscar.</div>
+    </div>
+
+    <div id="results" class="mt-3"></div>
+  </div>
+
+  <script>
+    // ---- Option data (from CRAutos form) ----
+    const BRANDS = [
+      ["00","No Importa"],
+      ["20","Acura"],["124","Aion"],["1","Alfa Romeo"],["68","AMC"],["2","Aro"],["3","Asia"],["56","Aston Martin"],
+      ["4","Audi"],["59","Austin"],["117","BAIC"],["109","Baw"],["58","Bentley"],["60","Bluebird"],["5","BMW"],
+      ["112","Brilliance"],["61","Buick"],["97","BYD"],["62","Cadillac"],["107","Chana"],["108","Changan"],
+      ["88","Chery"],["6","Chevrolet"],["7","Chrysler"],["46","Citroen"],["118","CMC"],["8","Dacia"],["9","Daewoo"],
+      ["10","Daihatsu"],["63","Datsun"],["11","Dodge/RAM"],["64","Donfeng (ZNA)"],["65","Eagle"],["106","Faw"],
+      ["66","Ferrari"],["12","Fiat"],["13","Ford"],["99","Foton"],["67","Freightliner"],["55","Geely"],["57","Genesis"],
+      ["39","Geo"],["14","GMC"],["54","Gonow"],["49","Great Wall"],["70","Hafei"],["111","Haima"],["121","Haval"],
+      ["134","Haycan"],["102","Heibao"],["98","Higer"],["71","Hino"],["15","Honda"],["72","Hummer"],["16","Hyundai"],
+      ["73","Infiniti"],["40","International"],["17","Isuzu"],["74","Iveco"],["75","JAC"],["130","Jaecoo"],["41","Jaguar"],
+      ["18","Jeep"],["125","Jetour"],["76","Jinbei"],["77","JMC"],["113","Jonway"],["131","Kaiyi"],["101","Kenworth"],
+      ["19","Kia"],["42","Lada"],["78","Lamborghini"],["43","Lancia"],["21","Land Rover"],["22","Lexus"],["69","Lifan"],
+      ["83","Lincoln"],["79","Lotus"],["80","Mack"],["82","Magiruz"],["81","Mahindra"],["120","Marcopolo"],["84","Maserati"],
+      ["116","Maxus"],["23","Mazda"],["24","Mercedes Benz"],["85","Mercury"],["86","MG"],["51","Mini"],["25","Mitsubishi"],
+      ["133","Neta"],["26","Nissan"],["87","Oldsmobile"],["129","Omoda"],["50","Opel"],["104","Peterbilt"],["27","Peugeot"],
+      ["123","Piaggio"],["89","Plymouth"],["100","Polarsun"],["28","Pontiac"],["29","Porsche"],["48","Proton"],["90","Rambler"],
+      ["30","Renault"],["105","Reva"],["126","Rivian"],["91","Rolls Royce"],["31","Rover"],["44","Saab"],["38","Samsung"],
+      ["92","Saturn"],["93","Scania"],["94","Scion"],["47","Seat"],["127","Shineray"],["53","Skoda"],["52","Smart"],
+      ["114","Soueast"],["32","Ssang Yong"],["33","Subaru"],["34","Suzuki"],["115","Tesla"],["95","Tianma"],["96","Tiger Truck"],
+      ["35","Toyota"],["128","VGV"],["36","Volkswagen"],["37","Volvo"],["103","Western Star"],["135","Xiaomi"],["122","Xpeng"],
+      ["45","Yugo"],["119","Zap"],["132","Zeekr"],["110","Zotye"]
+    ];
+
+    const STYLES = [
+      ["00","No Importa"],
+      ["02","Sedán"],["03","Station Wagon"],["20","Hatchback"],["04","Pick Up 2WD"],["05","Pick Up 4WD"],
+      ["06","Pánel"],["07","Microbús/Minivan"],["08","SUV 2WD"],["09","SUV 4WD/AWD"],["15","Casa Rodante"],
+      ["10","Comercial 1.0-3.5 Ton."],["11","Comercial 4.0-4.5 Ton."],["12","Comercial 5.0-7.5 Ton."],
+      ["13","Comercial 8.0-9.5 Ton."],["14","Comercial 10.0+ Ton."]
+    ];
+
+    const FUELS = [
+      ["0","No importa"],
+      ["1","Gasolina"],["2","Diesel"],["3","Híbrido"],["4","Eléctrico"]
+    ];
+
+    const TRANS = [
+      ["0","No Importa"],
+      ["1","Manual"],["2","Automática"]
+    ];
+
+    const FINANCED = [
+      ["00","No importa"],
+      ["01","Sólo con financiam."]
+    ];
+
+    const RECIBE = [
+      ["0","No importa"],
+      ["1","Sólo si recibe"]
+    ];
+
+    const PROVINCES = [
+      ["0","No Importa"],
+      ["1","Alajuela"],["2","Cartago"],["3","Guanacaste"],["4","Heredia"],["5","Limón"],["6","Puntarenas"],["7","San José"]
+    ];
+
+    const DOORS = [
+      ["0","No Importa"],
+      ["3","2-3"],
+      ["4","4 o más"]
+    ];
+
+    const ORDERBY = [
+      ["0","Precio"],
+      ["1","Año"],
+      ["2","Marca"],
+      ["3","Modelo"]
+    ];
+
+    const NEWUSED = [
+      ["0","Solo usados"],
+      ["1","Nuevos y usados"]
+    ];
+
+    const PRICE_FROM = [
+      ["100000","100,000"],["1000000","1,000,000"],["2000000","2,000,000"],["3000000","3,000,000"],["4000000","4,000,000"],
+      ["5000000","5,000,000"],["6000000","6,000,000"],["7000000","7,000,000"],["8000000","8,000,000"],["9000000","9,000,000"],
+      ["10000000","10,000,000"],["11000000","11,000,000"],["12000000","12,000,000"],["13000000","13,000,000"],["14000000","14,000,000"],
+      ["15000000","15,000,000"],["16000000","16,000,000"],["17000000","17,000,000"],["18000000","18,000,000"],["19000000","19,000,000"],
+      ["20000000","20,000,000"],["21000000","21,000,000"],["22000000","22,000,000"],["23000000","23,000,000"],["24000000","24,000,000"],
+      ["25000000","25,000,000"],["26000000","26,000,000"],["27000000","27,000,000"],["28000000","28,000,000"],["29000000","29,000,000"],
+      ["30000000","30,000,000"],["35000000","35,000,000"],["40000000","40,000,000"],["45000000","45,000,000"],["50000000","50,000,000"],
+      ["55000000","55,000,000"],["65000000","65,000,000"],["75000000","75,000,000"],["85000000","85,000,000"],["95000000","95,000,000"],
+      ["100000000","100,000,000"],["120000000","120,000,000"],["140000000","140,000,000"],["160000000","160,000,000"],["180000000","180,000,000"],
+      ["200000000","200,000,000"]
+    ];
+
+    const PRICE_TO = [
+      ["1000000","1,000,000"],["2000000","2,000,000"],["3000000","3,000,000"],["4000000","4,000,000"],["5000000","5,000,000"],
+      ["6000000","6,000,000"],["7000000","7,000,000"],["8000000","8,000,000"],["9000000","9,000,000"],["10000000","10,000,000"],
+      ["11000000","11,000,000"],["12000000","12,000,000"],["13000000","13,000,000"],["14000000","14,000,000"],["15000000","15,000,000"],
+      ["16000000","16,000,000"],["17000000","17,000,000"],["18000000","18,000,000"],["19000000","19,000,000"],["20000000","20,000,000"],
+      ["21000000","21,000,000"],["22000000","22,000,000"],["23000000","23,000,000"],["24000000","24,000,000"],["25000000","25,000,000"],
+      ["26000000","26,000,000"],["27000000","27,000,000"],["28000000","28,000,000"],["29000000","29,000,000"],["30000000","30,000,000"],
+      ["40000000","40,000,000"],["50000000","50,000,000"],["60000000","60,000,000"],["70000000","70,000,000"],["80000000","80,000,000"],
+      ["90000000","90,000,000"],["100000000","100,000,000"],["120000000","120,000,000"],["140000000","140,000,000"],["160000000","160,000,000"],
+      ["180000000","180,000,000"],["200000000","200,000,000"],["800000000","Sin Límite"]
+    ];
+
+    function fillSelect(id, items, selectedValue){
+      const el = document.getElementById(id);
+      el.innerHTML = items.map(([v,t]) => `<option value="${v}">${t}</option>`).join("");
+      if(selectedValue != null) el.value = selectedValue;
+    }
+
+    function buildYears(){
+      const nowYear = new Date().getFullYear();
+      const maxYear = Math.max(nowYear, 2026);
+      const years = [];
+      for(let y = maxYear; y >= 1960; y--) years.push([String(y), String(y)]);
+      return years;
+    }
+
+    function setDefaults(){
+      fillSelect("brand", BRANDS, "00");
+      fillSelect("style", STYLES, "00");
+      fillSelect("fuel", FUELS, "0");
+      fillSelect("trans", TRANS, "0");
+      fillSelect("financed", FINANCED, "00");
+      fillSelect("recibe", RECIBE, "0");
+      fillSelect("province", PROVINCES, "0");
+      fillSelect("doors", DOORS, "0");
+      fillSelect("orderby", ORDERBY, "0");
+      fillSelect("newused", NEWUSED, "1");
+
+      const years = buildYears();
+      fillSelect("yearfrom", years.slice().reverse(), "1960"); // ascending for "desde"
+      fillSelect("yearto", years, String(Math.max(new Date().getFullYear(), 2026))); // descending for "hasta"
+
+      fillSelect("pricefrom", PRICE_FROM, "100000");
+      fillSelect("priceto", PRICE_TO, "800000000");
+
+      document.getElementById("model").value = "";
+      document.getElementById("color").value = "";
+      document.getElementById("minKms").value = "";
+      document.getElementById("maxKms").value = "";
+      document.getElementById("splitmode").checked = false;
+    }
+
+    function fmtPriceDisplay(priceColon, priceUSD){
+      const c = priceColon || "";
+      const u = priceUSD || "";
+      if(c && u) return `${c} / ${u}`;
+      return c || u || "—";
+    }
+
+    function escapeHtml(str){
+      return String(str ?? "")
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;")
+        .replaceAll("'","&#039;");
+    }
+
+    function badge(text, variant){
+      const cls = variant === "accent" ? "badge-soft" : "badge-neutral";
+      return `<span class="badge ${cls} rounded-pill">${escapeHtml(text)}</span>`;
+    }
+
+    function kmNumber(kmStr){
+      const n = parseInt(String(kmStr || "").replace(/\D/g, ""), 10);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function setResultsInfo(text){
+      document.getElementById("resultsInfo").textContent = text;
+    }
+
+    setDefaults();
+
+    document.getElementById("btnClear").addEventListener("click", () => {
+      setDefaults();
+      document.getElementById("results").innerHTML = "";
+      setResultsInfo("Listo para buscar.");
+      document.getElementById("advancedDetails").open = false;
+    });
+
+    document.getElementById("searchForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+
+      const resultsDiv = document.getElementById("results");
+      resultsDiv.innerHTML = `<div class="loading"><div class="spinner"></div><div>Buscando resultados… esto puede tardar unos segundos.</div></div>`;
+      setResultsInfo("Buscando…");
+
+      const formData = new FormData(e.target);
+
+      // If empty, don't send KMs to keep URLs clean (server already defaults safely)
+      if(!formData.get("minKms")) formData.delete("minKms");
+      if(!formData.get("maxKms")) formData.delete("maxKms");
+      if(!formData.get("color")) formData.delete("color");
+      if(!formData.get("model")) formData.delete("model");
+
+      // Checkbox: if unchecked, ensure it's not sent
+      if(!document.getElementById("splitmode").checked) formData.delete("splitmode");
+
+      const params = new URLSearchParams(formData);
+
+      const response = await fetch(`/fetch-cars?${params.toString()}`);
+      const cars = await response.json();
+
+      if (cars?.error) {
+        resultsDiv.innerHTML = `<div class="alert alert-danger">Error: ${escapeHtml(cars.error)}</div>`;
+        setResultsInfo("Error al buscar.");
+        return;
+      }
+
+      resultsDiv.innerHTML = "";
+
+      if (Array.isArray(cars) && cars.length > 0) {
+        setResultsInfo(`${cars.length} resultado(s) encontrados`);
+
+        const grid = document.createElement("div");
+        grid.className = "row g-3";
+
+        cars.forEach(car => {
+          const priceDisplay = fmtPriceDisplay(car.priceColon, car.priceUSD);
+          const details = car.details || {};
+          const km = details.kilometraje || "";
+          const kmN = kmNumber(km);
+          const year = details.year || ""; // server tries to populate
+          const fuel = details.fuel || "";
+          const trans = details.transmission || "";
+          const style = details.style || "";
+          const prov = details.province || "";
+
+          const img = details.imageUrl ? escapeHtml(details.imageUrl) : "";
+          const title = escapeHtml(car.title || "Vehículo");
+          const url = escapeHtml(details.url || "#");
+
+          const badges = [
+            year ? badge(year, "neutral") : "",
+            kmN != null ? badge(`${kmN.toLocaleString("es-CR")} km`, "neutral") : (km ? badge(km, "neutral") : ""),
+            fuel ? badge(fuel, "neutral") : "",
+            trans ? badge(trans, "neutral") : "",
+            style ? badge(style, "neutral") : "",
+            prov ? badge(prov, "neutral") : ""
+          ].filter(Boolean).join(" ");
+
+          const col = document.createElement("div");
+          col.className = "col-12 col-md-6";
+
+          col.innerHTML = `
+            <div class="card-car">
+              <a href="${url}" target="_blank" rel="noopener">
+                ${img ? `<img class="car-img" src="${img}" alt="${title}">` : `<div class="car-img d-flex align-items-center justify-content-center text-secondary">Sin imagen</div>`}
+              </a>
+              <div class="p-3">
+                <div class="d-flex align-items-start justify-content-between gap-2">
+                  <div>
+                    <div class="car-title">${title}</div>
+                    <div class="mb-2">${badge(priceDisplay, "accent")}</div>
+                  </div>
+                  <a class="btn btn-accent btn-sm" href="${url}" target="_blank" rel="noopener">Ver</a>
+                </div>
+                <div class="car-meta">${badges}</div>
+              </div>
+            </div>
+          `;
+
+          grid.appendChild(col);
         });
-    </script>
+
+        resultsDiv.appendChild(grid);
+      } else {
+        resultsDiv.innerHTML = `<div class="alert alert-light border">No se encontraron resultados.</div>`;
+        setResultsInfo("0 resultados");
+      }
+    });
+  </script>
 </body>
 </html>
