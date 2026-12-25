@@ -1,235 +1,100 @@
 const express = require('express');
 const path = require('path');
-const axios = require('axios');
-const cheerio = require('cheerio');
+const { abrir } = require('./lib/base');
+const { traer } = require('./lib/http');
+const crautos = require('./sources/crautos');
+
+const FUENTES = ['purdy', 'starcars', 'evmarket', 'bancoNacional', 'artesanos'].map(f => require(`./sources/${f}`));
+const CADA = 12 * 3600e3, REINTENTO = 3600e3;
+const base = abrir(process.env.BASE || path.join(__dirname, 'data', 'carros.json'));
+const actualizando = new Set();
+let tarea = null, version = Date.now();
+
+async function actualizar(fuente) {
+  const { SITIO } = fuente;
+  if (actualizando.has(SITIO)) return;
+  actualizando.add(SITIO);
+  try {
+    const previos = base.todos().filter(c => c.s === SITIO);
+    const carros = await fuente.inventario(previos, c => { base.poner([c]); base.guardar(); version++; });
+    // Una caída fuerte casi siempre es un cambio en la página, no ventas: no se borra lo guardado.
+    if (!carros.length || carros.length < previos.length / 3) throw new Error(`Solo se leyeron ${carros.length} carros; se conserva lo anterior`);
+    base.reemplazar(SITIO, carros);
+    console.log(`${SITIO}: ${carros.length} carros`);
+  } catch (e) {
+    console.error(`${SITIO}: ${e.message}`);
+    base.d.fuentes[SITIO] = { ...base.d.fuentes[SITIO], error: e.message, fallo: Date.now() };
+    base.guardar();
+  } finally { actualizando.delete(SITIO); version++; }
+}
+
+async function cambio() {
+  const hoy = new Date().toLocaleDateString('sv');
+  if (base.d.cambio?.dia === hoy) return;
+  try {
+    const v = JSON.parse(await traer('https://api.hacienda.go.cr/indicadores/tc/dolar')).venta;
+    if (!(v.valor > 100 && v.valor < 2000)) throw new Error('valor inesperado');
+    base.d.cambio = { dia: hoy, valor: v.valor }; base.guardar(); version++;
+  } catch (e) { console.error('Tipo de cambio:', e.message); }
+}
+
+function revisar() {
+  cambio();
+  for (const f of FUENTES) {
+    const e = base.d.fuentes[f.SITIO] || {};
+    if (Date.now() - (e.ok || 0) > CADA && Date.now() - (e.fallo || 0) > REINTENTO) actualizar(f);
+  }
+}
+
+function lanzar(nombre, trabajo) {
+  tarea = { nombre, paso: 'inicio', hecho: 0, total: 0, fin: false, error: null };
+  const mia = tarea;
+  trabajo(a => { Object.assign(mia, a); version++; })
+    .catch(e => { console.error('CRAutos:', e.message); mia.error = e.message; base.guardar(); })
+    .finally(() => { mia.fin = true; version++; });
+}
 
 const app = express();
-const port = process.env.PORT || 3000;
-
+app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Helper: numeric price from string
-function parsePrice(priceString) {
-  return parseInt(String(priceString || '').replace(/[^\d]/g, ''), 10) || 0;
-}
-
-// Helper: numeric kms from "120,000 kms"
-function parseKms(kmString) {
-  const n = parseInt(String(kmString || '').replace(/\D/g, ''), 10);
-  return Number.isFinite(n) ? n : NaN;
-}
-
-// Try to infer year from details table or title
-function extractYear(detailsTable, title) {
-  const fromTable = detailsTable['Año'] || detailsTable['Ano'] || '';
-  const y1 = parseInt(String(fromTable).replace(/\D/g, ''), 10);
-  if (y1 >= 1900 && y1 <= 2100) return String(y1);
-
-  const m = String(title || '').match(/\b(19|20)\d{2}\b/);
-  return m ? m[0] : '';
-}
-
-async function fetchCarDetails(url) {
-  try {
-    const fullUrl = `https://crautos.com/autosusados/${url}`;
-    const response = await axios.get(fullUrl);
-    const $ = cheerio.load(response.data);
-
-    const detailsTable = {};
-    $('table.table-striped tbody tr').each((index, element) => {
-      const key = $(element).find('td').first().text().trim();
-      const value = $(element).find('td').last().text().trim().replace(/\s+/g, ' ');
-      if (key) detailsTable[key] = value;
-    });
-
-    const firstImage = $('img[src*="clasificados/usados"]').attr('src');
-
-    return {
-      year: extractYear(detailsTable, $('h1, .title, .brandtitle').first().text().trim()),
-      cilindrada: detailsTable['Cilindrada'] || '',
-      passengers: detailsTable['# de pasajeros'] || '',
-      estado: detailsTable['Estado'] || '',
-      kilometraje: detailsTable['Kilometraje'] || '',
-      puertas: detailsTable['# de puertas'] || '',
-      impuestosPagados: detailsTable['Ya pagó impuestos'] || '',
-      precioNegociable: detailsTable['Precio negociable'] || '',
-      recibeVehiculo: detailsTable['Se recibe vehículo'] || '',
-      province: detailsTable['Provincia'] || '',
-      fuel: detailsTable['Combustible'] || '',
-      transmission: detailsTable['Transmisión'] || '',
-      style: detailsTable['Estilo'] || '',
-      exteriorColor: detailsTable['Color exterior'] || '',
-      interiorColor: detailsTable['Color interior'] || '',
-      imageUrl: firstImage ? `${firstImage}` : null,
-      url: fullUrl
-    };
-  } catch (error) {
-    console.error(`Error fetching details for ${url}:`, error.message);
-    return {};
-  }
-}
-
-async function fetchCars(filters) {
-  try {
-    const baseUrl = 'https://crautos.com/autosusados/searchresults.cfm?p=';
-    let currentPage = 1;
-    let cars = [];
-    let hasMorePages = true;
-
-    // CRAutos constants you already used
-    const fixedQuery = '&c=08160';
-
-    // Build the CRAutos form payload (same names as their form)
-    const formDataBase = {
-      brand: filters.brand,
-      modelstr: filters.modelstr,
-      style: filters.style,
-      fuel: filters.fuel,
-      trans: filters.trans,
-      financed: filters.financed,
-      recibe: filters.recibe,
-      province: filters.province,
-      doors: filters.doors,
-      yearfrom: filters.yearfrom,
-      yearto: filters.yearto,
-      pricefrom: filters.pricefrom,
-      priceto: filters.priceto,
-      orderby: filters.orderby,
-      newused: filters.newused,
-      lformat: filters.lformat,
-      l: filters.l
-    };
-
-    // Checkbox: only send if set (CRAutos expects value=1)
-    if (filters.splitmode === '1') {
-      formDataBase.splitmode = '1';
-    }
-
-    const headers = {
-      'Content-Type': 'application/x-www-form-urlencoded',
-      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
-      'Accept-Encoding': 'gzip, deflate, br',
-      'Accept-Language': 'en-US,en;q=0.9,es;q=0.8',
-      'Cache-Control': 'max-age=0',
-      'Origin': 'https://crautos.com',
-      'Referer': 'https://crautos.com/autosusados/',
-      'Upgrade-Insecure-Requests': '1',
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36'
-    };
-
-    while (hasMorePages) {
-      const url = `${baseUrl}${currentPage}${fixedQuery}`;
-      const response = await axios.post(url, new URLSearchParams(formDataBase).toString(), { headers });
-
-      const $ = cheerio.load(response.data);
-
-      const carPromises = $('.card').map(async (index, element) => {
-        let priceColon = $(element).find('.precio, .precio-sm').text().trim();
-        let priceUSD = $(element).find('.preciodolares, .preciodolares-sm').text().trim();
-
-        if (priceUSD && !priceColon) {
-          priceColon = priceUSD;
-          priceUSD = '';
-        }
-
-        const title = $(element).find('.brandtitle').text().trim().replace(/\s+/g, ' ');
-        const detailsUrl = $(element).find('a').attr('href');
-
-        const additionalDetails = detailsUrl ? await fetchCarDetails(detailsUrl) : {};
-
-        return {
-          title,
-          priceColon,
-          priceUSD,
-          priceValue: parsePrice(priceColon) || parsePrice(priceUSD),
-          details: { ...additionalDetails }
-        };
-      }).get();
-
-      cars = cars.concat(await Promise.all(carPromises));
-
-      const nextPageButton = $('.pagination .page-item.page-next a');
-      hasMorePages = nextPageButton.length > 0;
-      currentPage++;
-    }
-
-    // Post filters (custom)
-    const color = String(filters.color || '').trim().toLowerCase();
-    const minKms = parseInt(filters.minKms, 10);
-    const maxKms = parseInt(filters.maxKms, 10);
-
-    cars = cars.filter(car => {
-      const extColor = String(car.details.exteriorColor || '').toLowerCase();
-      const kms = parseKms(car.details.kilometraje);
-
-      const okColor = !color || extColor.includes(color);
-      const okMin = !Number.isFinite(minKms) || (Number.isFinite(kms) && kms >= minKms);
-      const okMax = !Number.isFinite(maxKms) || (Number.isFinite(kms) && kms <= maxKms);
-
-      return okColor && okMin && okMax;
-    });
-
-    // Sort (orderby: 0 price, 1 year, 2 brand, 3 model)
-    const orderby = String(filters.orderby || '0');
-    if (orderby === '1') {
-      cars.sort((a, b) => {
-        const ya = parseInt(String(a.details.year || '').replace(/\D/g, ''), 10) || 0;
-        const yb = parseInt(String(b.details.year || '').replace(/\D/g, ''), 10) || 0;
-        return yb - ya; // newest first feels better
-      });
-    } else if (orderby === '2') {
-      cars.sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'es'));
-    } else if (orderby === '3') {
-      cars.sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'es'));
-    } else {
-      cars.sort((a, b) => a.priceValue - b.priceValue);
-    }
-
-    return cars;
-  } catch (error) {
-    console.error('Error fetching cars:', error.message);
-    return { error: 'Error fetching cars' };
-  }
-}
-
-app.get('/fetch-cars', async (req, res) => {
-  const q = req.query;
-
-  // Defaults aligned with CRAutos form
-  const filters = {
-    brand: q.brand || '00',
-    modelstr: q.model || q.modelstr || '',
-    style: q.style || '00',
-    fuel: q.fuel || '0',
-    trans: q.trans || '0',
-    financed: q.financed || '00',
-    recibe: q.recibe || '0',
-    province: q.province || '0',
-    doors: q.doors || '0',
-    yearfrom: q.yearfrom || '1960',
-    yearto: q.yearto || '2026',
-    pricefrom: q.pricefrom || '100000',
-    priceto: q.priceto || '800000000',
-    orderby: q.orderby || '0',
-    newused: q.newused || '1',
-    splitmode: q.splitmode === '1' ? '1' : '0',
-    lformat: q.lformat || '0',
-    l: q.l || '1',
-
-    // Custom filters (post-scrape)
-    color: q.color || '',
-    minKms: q.minKms || '',
-    maxKms: q.maxKms || ''
-  };
-
-  const cars = await fetchCars(filters);
-  res.json(cars);
+const estado = () => ({
+  version, tarea, actualizando: [...actualizando], fuentes: base.d.fuentes,
+  crautos: { quedan: crautos.quedan(base), tanda: crautos.MAX_FICHAS }
 });
+app.get('/api/estado', (_, res) => res.json(estado()));
+app.get('/api/carros', (_, res) => res.json({
+  ...estado(), cambio: base.d.cambio || { dia: null, valor: 449 },
+  carros: base.todos().map(({ claves, mod, visto, ...c }) => c)
+}));
 
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
+app.get('/api/crautos', (req, res) => res.json({ vigente: crautos.vigente(base, String(req.query.q || '')) }));
 
-app.listen(port, () => {
-  console.log(`Server running on port ${port}`);
+// Se exige JSON para que otra página abierta en el navegador no pueda disparar consultas.
+app.post('/api/*', (req, res, sig) => (req.is('application/json') ? sig() : res.status(415).json({ error: 'Se espera JSON' })));
+app.post('/api/crautos', (req, res) => {
+  const q = String(req.body.q || '').trim().slice(0, 80);
+  if (!q) return res.status(400).json({ error: 'Escriba una marca o un modelo' });
+  if (crautos.vigente(base, q)) return res.json({ vigente: true });
+  if (tarea && !tarea.fin) return res.status(409).json({ error: 'Ya hay una consulta en curso' });
+  lanzar(q, avisar => crautos.buscar(base, q, avisar));
+  res.status(202).json({ ok: true });
 });
+app.post('/api/crautos/km', (req, res) => {
+  if (tarea && !tarea.fin) return res.status(409).json({ error: 'Ya hay una consulta en curso' });
+  const enlaces = Array.isArray(req.body.enlaces) ? req.body.enlaces.filter(u => typeof u === 'string' && Object.hasOwn(base.d.carros, u)) : [];
+  if (!enlaces.length) return res.status(400).json({ error: 'No hay fichas por leer' });
+  lanzar('km', avisar => crautos.fichas(base, enlaces, avisar));
+  res.status(202).json({ ok: true });
+});
+app.post('/api/actualizar', (_, res) => { FUENTES.forEach(actualizar); res.status(202).json({ ok: true }); });
+
+if (require.main === module) {
+  const puerto = process.env.PORT || 3000;
+  // Solo en esta computadora: es una herramienta de uso personal.
+  app.listen(puerto, '127.0.0.1', () => {
+    console.log(`Buscador en http://localhost:${puerto}`);
+    revisar(); setInterval(revisar, 10 * 60e3);
+  });
+}
+module.exports = { app };
