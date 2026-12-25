@@ -1,4 +1,4 @@
-// CRAutos: solo por búsqueda, para uso personal y a bajo volumen.
+// CRAutos: solo por búsqueda, para uso personal.
 // Sus términos piden autorización escrita para el acceso automatizado; está pendiente de solicitarse.
 const cheerio = require('cheerio');
 const { traer } = require('../lib/http');
@@ -6,10 +6,7 @@ const n = require('../lib/normalizar');
 const MARCAS = require('../lib/marcas.json');
 const SITIO = 'CRAutos', BASE = 'https://crautos.com/autosusados/';
 
-const PAUSA = 1500;                 // una consulta cada segundo y medio
-const MAX_PAGINAS = 15;             // por búsqueda (15 carros por página)
-const MAX_FICHAS = 225;             // por búsqueda; las fichas traen el km y no se vuelven a leer
-const MAX_DIARIO = 400;             // consultas por día en total
+// Sin pausa ni topes (decisión del titular): solo van una tras otra, nunca en paralelo.
 const VIGENCIA = 12 * 3600e3;       // no se repite la misma búsqueda antes de 12 horas
 
 const sinSignos = s => n.plano(s).replace(/[^a-z0-9]/g, '');
@@ -60,42 +57,34 @@ function leerFicha(html) {
   return { ...n.kilometraje(d.kilometraje), r: /^si$/i.test(n.plano(d['se recibe vehiculo'])), ficha: true };
 }
 
-function gastar(base) {
-  const hoy = new Date().toLocaleDateString('sv');
-  if (base.d.cuota.dia !== hoy) base.d.cuota = { dia: hoy, n: 0 };
-  if (base.d.cuota.n >= MAX_DIARIO) throw new Error(`Se llegó al máximo de ${MAX_DIARIO} consultas de hoy a CRAutos`);
-  base.d.cuota.n++;
-}
-const quedan = base => (base.d.cuota.dia === new Date().toLocaleDateString('sv') ? MAX_DIARIO - base.d.cuota.n : MAX_DIARIO);
-
 const FORMA = {
   style: '00', fuel: '0', trans: '0', financed: '00', recibe: '0', province: '0', doors: '0', yearfrom: '1960',
   pricefrom: '100000', priceto: '800000000', orderby: '0', newused: '0', lformat: '0', l: '1'
 };
 
-async function pagina(base, { marca, modelo }, p) {
-  gastar(base);
+async function pagina({ marca, modelo }, p) {
   const cuerpo = new URLSearchParams({ ...FORMA, brand: marca, modelstr: modelo, yearto: String(new Date().getFullYear() + 1) });
-  return leerLista(await traer(`${BASE}searchresults.cfm?p=${p}&c=08160`, { method: 'POST', body: cuerpo, headers: { Referer: BASE }, pausa: PAUSA }));
+  return leerLista(await traer(`${BASE}searchresults.cfm?p=${p}&c=08160`, { method: 'POST', body: cuerpo, headers: { Referer: BASE }, pausa: 0 }));
 }
 
 const claveDe = q => { const i = interpretar(q); return `${i.marca}|${sinSignos(i.modelo)}`; };
 const vigente = (base, q) => Date.now() - (base.d.consultas[claveDe(q)]?.ok || 0) < VIGENCIA;
 
-async function buscar(base, q, avisar = () => {}) {
+async function buscar(base, q, avisar = () => {}, seguir = () => true) {
   if (vigente(base, q)) return;
   let forma = interpretar(q);
   if (forma.marca === '00' && sinSignos(forma.modelo).length < 2) throw new Error('Escriba una marca o un modelo');
   const clave = claveDe(q);
-  let r = await pagina(base, forma, 1);
+  let r = await pagina(forma, 1);
   // CRAutos distingue «crv» de «cr-v»: si no hay nada, se prueba sin signos.
   if (!r.carros.length && forma.modelo !== forma.modelo.replace(/[^a-z0-9 ]/g, '')) {
     forma = { ...forma, modelo: forma.modelo.replace(/[^a-z0-9 ]/g, '') };
-    r = await pagina(base, forma, 1);
+    r = await pagina(forma, 1);
   }
   const vistos = new Set();
   for (let p = 1; ; p++) {
-    if (p > 1) r = await pagina(base, forma, p);
+    if (!seguir()) { base.guardar(); return; } // interrumpida: no queda como consultada
+    if (p > 1) r = await pagina(forma, p);
     const nuevos = r.carros.filter(c => !vistos.has(c.u));
     nuevos.forEach(c => vistos.add(c.u));
     // Se conserva el km de las fichas ya leídas.
@@ -104,12 +93,11 @@ async function buscar(base, q, avisar = () => {}) {
       const claves = [...new Set([...(g?.claves || []), clave])];
       return g?.ficha ? { ...c, k: g.k, mi: g.mi, r: g.r, ficha: true, claves } : { ...c, claves };
     }));
-    avisar({ paso: 'lista', hecho: p, total: Math.min(Math.max(r.paginas, p), MAX_PAGINAS) });
+    avisar({ paso: 'lista', hecho: p, total: Math.max(r.paginas, p) });
     if (!r.sigue || !nuevos.length) { // se vio completa: lo que falta ya no está publicado
       for (const c of base.todos()) if (c.s === SITIO && c.claves?.includes(clave) && !vistos.has(c.u)) delete base.d.carros[c.u];
       break;
     }
-    if (p >= MAX_PAGINAS) break;
   }
   base.d.consultas[clave] = { ok: Date.now(), n: vistos.size };
   base.d.fuentes[SITIO] = { ok: Date.now(), n: base.todos().filter(c => c.s === SITIO).length, error: null };
@@ -118,16 +106,17 @@ async function buscar(base, q, avisar = () => {}) {
 
 // Lee el km de los carros en el orden recibido: la página envía primero los que cumplen los filtros.
 async function fichas(base, enlaces, avisar = () => {}, seguir = () => true) {
-  const faltan = enlaces.map(u => base.d.carros[u]).filter(c => c && c.s === SITIO && !c.ficha).slice(0, MAX_FICHAS);
-  let hecho = 0;
+  const faltan = enlaces.map(u => base.d.carros[u]).filter(c => c && c.s === SITIO && !c.ficha);
+  let hecho = 0, seguidas = 0;
   try {
     for (const c of faltan) {
       if (!seguir()) break;
-      gastar(base);
-      Object.assign(c, leerFicha(await traer(c.u, { headers: { Referer: BASE }, pausa: PAUSA })));
+      // Un anuncio retirado no detiene la lectura; tres fallas seguidas, sí.
+      try { Object.assign(c, leerFicha(await traer(c.u, { headers: { Referer: BASE }, pausa: 0 }))); seguidas = 0; }
+      catch (e) { if (++seguidas === 3) throw e; }
       avisar({ paso: 'km', hecho: ++hecho, total: faltan.length });
     }
   } finally { base.guardar(); }
 }
 
-module.exports = { SITIO, MAX_FICHAS, interpretar, leerLista, leerFicha, buscar, fichas, vigente, quedan };
+module.exports = { SITIO, interpretar, leerLista, leerFicha, buscar, fichas, vigente };

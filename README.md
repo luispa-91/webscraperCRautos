@@ -15,14 +15,14 @@ Se abre en <http://localhost:3000>; en local solo es accesible desde la misma co
 
 ## Render
 
-`master` se publica solo en Render. Allá siempre pide usuario y contraseña. Para cambiarlos, defina en Render las variables de entorno `CLAVE` y, si quiere, `USUARIO` (por defecto, `luis`). En el plan gratuito el disco se borra al dormirse, así que al despertar vuelve a leer los sitios y el tope diario de CRAutos empieza de cero.
+`master` se publica solo en Render. Allá siempre pide usuario y contraseña. Para cambiarlos, defina en Render las variables de entorno `CLAVE` y, si quiere, `USUARIO` (por defecto, `luis`). En el plan gratuito el disco se borra al dormirse, así que al despertar vuelve a leer los sitios.
 
 ## Sitios
 
 | Sitio | Cómo se lee |
 |---|---|
 | Purdy Usados, Star Cars, EV Market, Banco Nacional, Artesanos | Inventario completo cada 12 horas, mientras el programa está abierto |
-| CRAutos | Solo lo que se busca, con Enter o el botón «Buscar en CRAutos» |
+| CRAutos | Solo lo que se busca, al presionar Enter o «Buscar» |
 
 Los datos quedan en `data/carros.json`, que no se sube al repositorio.
 
@@ -30,11 +30,11 @@ Los datos quedan en `data/carros.json`, que no se sube al repositorio.
 
 Sus términos piden autorización escrita para el acceso automatizado; **está pendiente de solicitarse**. Mientras tanto:
 
-- una consulta cada 1,5 segundos y un máximo de 400 por día;
-- la misma búsqueda no se repite antes de 12 horas, y lee como máximo 15 páginas;
+- las consultas van una tras otra, nunca en paralelo, sin pausa ni tope;
+- la misma búsqueda no se repite antes de 12 horas;
 - el km está solo en la ficha de cada carro: se lee automáticamente después de buscar, primero los que cumplen los filtros, y no se vuelve a leer. Una búsqueda nueva interrumpe la lectura.
 
-Los límites están al inicio de `sources/crautos.js`. No publique esta herramienta sin ese permiso.
+No publique esta herramienta sin ese permiso.
 
 ## Reglas de los datos
 

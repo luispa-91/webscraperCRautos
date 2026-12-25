@@ -94,10 +94,9 @@ test('la clave protege todo el sitio cuando está definida', async () => {
 
 test('la lectura de km se detiene cuando se cancela', async () => {
   const u = 'https://crautos.com/autosusados/cardetail.cfm?c=1';
-  const base = { d: { cuota: {}, carros: { [u]: { s: 'CRAutos', u, ficha: false } } }, guardar() {} };
+  const base = { d: { carros: { [u]: { s: 'CRAutos', u, ficha: false } } }, guardar() {} };
   await cr.fichas(base, [u], () => {}, () => false);
   assert.equal(base.d.carros[u].ficha, false);
-  assert.equal(base.d.cuota.n, undefined);
 });
 
 test('un corte de conexión se reintenta una vez; un rechazo del sitio no', async () => {

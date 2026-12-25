@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="estilo.css">
 </head><body>
 <header><div><h1>Todos los carros usados, en una búsqueda</h1>
-<input id="q" type="search" aria-label="Buscar" autocomplete="off" placeholder="Marca, modelo o lo que busca: tucson automática menos de 100 mil km">
+<form id="bq" role="search"><input id="q" type="search" enterkeyhint="search" aria-label="Buscar" autocomplete="off" placeholder="Marca, modelo o lo que busca: tucson automática menos de 100 mil km"><button>Buscar</button></form>
 <div class="ej" id="ej"></div></div></header>
 <main><aside><details id="fil" open><summary>Filtros</summary>
 <fieldset><div class="r"><label for="fp">Precio máximo</label><output id="op"></output></div><input id="fp" type="range" min="2" max="60" value="60"></fieldset>

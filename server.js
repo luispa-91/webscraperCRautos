@@ -58,9 +58,9 @@ function lanzar(nombre, paso, trabajo) {
   Object.defineProperties(mia, { promesa: { value: promesa }, cancelar: { value: false, writable: true } });
 }
 
-// Una búsqueda nueva interrumpe la lectura de km, pero no otra búsqueda.
+// Lo nuevo que se pida interrumpe lo que esté corriendo.
 async function liberar() {
-  if (tarea && !tarea.fin && tarea.paso === 'km') { tarea.cancelar = true; await tarea.promesa; }
+  if (tarea && !tarea.fin) { tarea.cancelar = true; await tarea.promesa; }
   return !tarea || tarea.fin;
 }
 
@@ -87,8 +87,7 @@ app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 const estado = () => ({
-  version, tarea, actualizando: [...actualizando], fuentes: base.d.fuentes,
-  crautos: { quedan: crautos.quedan(base), tanda: crautos.MAX_FICHAS }
+  version, tarea, actualizando: [...actualizando], fuentes: base.d.fuentes
 });
 app.get('/api/estado', (_, res) => res.json(estado()));
 app.get('/api/carros', (_, res) => res.json({
@@ -104,8 +103,9 @@ app.post('/api/crautos', async (req, res) => {
   const q = String(req.body.q || '').trim().slice(0, 80);
   if (!q) return res.status(400).json({ error: 'Escriba una marca o un modelo' });
   if (crautos.vigente(base, q)) return res.json({ vigente: true });
+  if (tarea && !tarea.fin && tarea.nombre === q) return res.json({ ok: true });
   if (!await liberar()) return res.status(409).json({ error: 'Ya hay una consulta en curso' });
-  lanzar(q, 'lista', avisar => crautos.buscar(base, q, avisar));
+  lanzar(q, 'lista', (avisar, seguir) => crautos.buscar(base, q, avisar, seguir));
   res.status(202).json({ ok: true });
 });
 app.post('/api/crautos/km', async (req, res) => {
