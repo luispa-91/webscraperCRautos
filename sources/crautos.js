@@ -8,7 +8,7 @@ const SITIO = 'CRAutos', BASE = 'https://crautos.com/autosusados/';
 
 const PAUSA = 1500;                 // una consulta cada segundo y medio
 const MAX_PAGINAS = 15;             // por búsqueda (15 carros por página)
-const MAX_FICHAS = 40;              // por tanda; las fichas traen el km y no se repiten
+const MAX_FICHAS = 225;             // por búsqueda; las fichas traen el km y no se vuelven a leer
 const MAX_DIARIO = 400;             // consultas por día en total
 const VIGENCIA = 12 * 3600e3;       // no se repite la misma búsqueda antes de 12 horas
 
@@ -116,12 +116,13 @@ async function buscar(base, q, avisar = () => {}) {
   base.guardar();
 }
 
-// Lee el km solo de los carros que ya cumplen los demás filtros (los envía la página).
-async function fichas(base, enlaces, avisar = () => {}) {
+// Lee el km de los carros en el orden recibido: la página envía primero los que cumplen los filtros.
+async function fichas(base, enlaces, avisar = () => {}, seguir = () => true) {
   const faltan = enlaces.map(u => base.d.carros[u]).filter(c => c && c.s === SITIO && !c.ficha).slice(0, MAX_FICHAS);
   let hecho = 0;
   try {
     for (const c of faltan) {
+      if (!seguir()) break;
       gastar(base);
       Object.assign(c, leerFicha(await traer(c.u, { headers: { Referer: BASE }, pausa: PAUSA })));
       avisar({ paso: 'km', hecho: ++hecho, total: faltan.length });

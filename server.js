@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const express = require('express');
 const path = require('path');
 const { abrir } = require('./lib/base');
@@ -13,7 +14,7 @@ let tarea = null, version = Date.now();
 async function actualizar(fuente) {
   const { SITIO } = fuente;
   if (actualizando.has(SITIO)) return;
-  actualizando.add(SITIO);
+  actualizando.add(SITIO); version++;
   try {
     const previos = base.todos().filter(c => c.s === SITIO);
     const carros = await fuente.inventario(previos, c => { base.poner([c]); base.guardar(); version++; });
@@ -46,15 +47,33 @@ function revisar() {
   }
 }
 
-function lanzar(nombre, trabajo) {
-  tarea = { nombre, paso: 'inicio', hecho: 0, total: 0, fin: false, error: null };
+function lanzar(nombre, paso, trabajo) {
+  tarea = { nombre, paso, hecho: 0, total: 0, fin: false, error: null };
+  version++; // para que la página note que empezó
   const mia = tarea;
-  trabajo(a => { Object.assign(mia, a); version++; })
+  // La promesa y la marca de cancelar no se envían a la página.
+  const promesa = trabajo(a => { Object.assign(mia, a); version++; }, () => !mia.cancelar)
     .catch(e => { console.error('CRAutos:', e.message); mia.error = e.message; base.guardar(); })
     .finally(() => { mia.fin = true; version++; });
+  Object.defineProperties(mia, { promesa: { value: promesa }, cancelar: { value: false, writable: true } });
+}
+
+// Una búsqueda nueva interrumpe la lectura de km, pero no otra búsqueda.
+async function liberar() {
+  if (tarea && !tarea.fin && tarea.paso === 'km') { tarea.cancelar = true; await tarea.promesa; }
+  return !tarea || tarea.fin;
 }
 
 const app = express();
+// Con CLAVE definida se pide usuario (cualquiera) y contraseña. Úsela siempre que esté en internet.
+const huella = s => crypto.createHash('sha256').update(String(s)).digest();
+app.use((req, res, sig) => {
+  if (!process.env.CLAVE) return sig();
+  const [tipo, dato] = String(req.headers.authorization || '').split(' ');
+  const recibida = tipo === 'Basic' ? Buffer.from(dato || '', 'base64').toString().split(':').slice(1).join(':') : '';
+  if (crypto.timingSafeEqual(huella(recibida), huella(process.env.CLAVE))) return sig();
+  res.set('WWW-Authenticate', 'Basic realm="Buscador", charset="UTF-8"').status(401).send('Se necesita la clave');
+});
 app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -72,27 +91,28 @@ app.get('/api/crautos', (req, res) => res.json({ vigente: crautos.vigente(base, 
 
 // Se exige JSON para que otra página abierta en el navegador no pueda disparar consultas.
 app.post('/api/*', (req, res, sig) => (req.is('application/json') ? sig() : res.status(415).json({ error: 'Se espera JSON' })));
-app.post('/api/crautos', (req, res) => {
+app.post('/api/crautos', async (req, res) => {
   const q = String(req.body.q || '').trim().slice(0, 80);
   if (!q) return res.status(400).json({ error: 'Escriba una marca o un modelo' });
   if (crautos.vigente(base, q)) return res.json({ vigente: true });
-  if (tarea && !tarea.fin) return res.status(409).json({ error: 'Ya hay una consulta en curso' });
-  lanzar(q, avisar => crautos.buscar(base, q, avisar));
+  if (!await liberar()) return res.status(409).json({ error: 'Ya hay una consulta en curso' });
+  lanzar(q, 'lista', avisar => crautos.buscar(base, q, avisar));
   res.status(202).json({ ok: true });
 });
-app.post('/api/crautos/km', (req, res) => {
-  if (tarea && !tarea.fin) return res.status(409).json({ error: 'Ya hay una consulta en curso' });
+app.post('/api/crautos/km', async (req, res) => {
   const enlaces = Array.isArray(req.body.enlaces) ? req.body.enlaces.filter(u => typeof u === 'string' && Object.hasOwn(base.d.carros, u)) : [];
   if (!enlaces.length) return res.status(400).json({ error: 'No hay fichas por leer' });
-  lanzar('km', avisar => crautos.fichas(base, enlaces, avisar));
+  if (!await liberar()) return res.status(409).json({ error: 'Ya hay una consulta en curso' });
+  lanzar('km', 'km', (avisar, seguir) => crautos.fichas(base, enlaces, avisar, seguir));
   res.status(202).json({ ok: true });
 });
 app.post('/api/actualizar', (_, res) => { FUENTES.forEach(actualizar); res.status(202).json({ ok: true }); });
 
 if (require.main === module) {
   const puerto = process.env.PORT || 3000;
-  // Solo en esta computadora: es una herramienta de uso personal.
-  app.listen(puerto, '127.0.0.1', () => {
+  // En la computadora solo se abre localmente; en Render tiene que escuchar hacia afuera.
+  app.listen(puerto, process.env.RENDER ? '0.0.0.0' : '127.0.0.1', () => {
+    if (process.env.RENDER && !process.env.CLAVE) console.warn('Sin CLAVE: cualquiera con el enlace puede usar el buscador');
     console.log(`Buscador en http://localhost:${puerto}`);
     revisar(); setInterval(revisar, 10 * 60e3);
   });

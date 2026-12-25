@@ -11,7 +11,11 @@ npm install
 npm start
 ```
 
-Se abre en <http://localhost:3000> y solo es accesible desde la misma computadora. La primera lectura tarda unos minutos.
+Se abre en <http://localhost:3000>; en local solo es accesible desde la misma computadora. La primera lectura tarda unos minutos.
+
+## Render
+
+`master` se publica solo en Render. Defina la variable de entorno `CLAVE` para que pida contraseña (el usuario puede ser cualquiera); sin ella, cualquiera con el enlace puede usarlo. En el plan gratuito el disco se borra al dormirse, así que al despertar vuelve a leer los sitios y el tope diario de CRAutos empieza de cero.
 
 ## Sitios
 
@@ -28,7 +32,7 @@ Sus términos piden autorización escrita para el acceso automatizado; **está p
 
 - una consulta cada 1,5 segundos y un máximo de 400 por día;
 - la misma búsqueda no se repite antes de 12 horas, y lee como máximo 15 páginas;
-- el km está solo en la ficha de cada carro: se lee en tandas de 40, cuando se pide, y no se vuelve a leer.
+- el km está solo en la ficha de cada carro: se lee automáticamente después de buscar, primero los que cumplen los filtros, y no se vuelve a leer. Una búsqueda nueva interrumpe la lectura.
 
 Los límites están al inicio de `sources/crautos.js`. No publique esta herramienta sin ese permiso.
 

@@ -72,3 +72,26 @@ test('la base quita los vendidos, conserva la fecha y aparta un archivo dañado'
   assert.ok(fs.readdirSync(dir).some(x => x.includes('danado')));
   fs.rmSync(dir, { recursive: true });
 });
+
+test('la clave protege todo el sitio cuando está definida', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'carros-'));
+  process.env.BASE = path.join(dir, 'c.json');
+  const srv = require('../server').app.listen(0, '127.0.0.1');
+  await new Promise(r => srv.once('listening', r));
+  const url = `http://127.0.0.1:${srv.address().port}`, con = c => ({ headers: { Authorization: 'Basic ' + Buffer.from('yo:' + c).toString('base64') } });
+  try {
+    assert.equal((await fetch(url + '/api/carros')).status, 200);
+    process.env.CLAVE = 'a:b';
+    for (const r of ['/', '/api/carros', '/app.js']) assert.equal((await fetch(url + r)).status, 401);
+    assert.equal((await fetch(url, con('otra'))).status, 401);
+    assert.equal((await fetch(url, con('a:b'))).status, 200);
+  } finally { delete process.env.CLAVE; delete process.env.BASE; srv.closeAllConnections(); srv.close(); fs.rmSync(dir, { recursive: true }); }
+});
+
+test('la lectura de km se detiene cuando se cancela', async () => {
+  const u = 'https://crautos.com/autosusados/cardetail.cfm?c=1';
+  const base = { d: { cuota: {}, carros: { [u]: { s: 'CRAutos', u, ficha: false } } }, guardar() {} };
+  await cr.fichas(base, [u], () => {}, () => false);
+  assert.equal(base.d.carros[u].ficha, false);
+  assert.equal(base.d.cuota.n, undefined);
+});

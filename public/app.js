@@ -7,7 +7,7 @@ const PMAX = 60, KMAX = 300, YMIN = 2000, TANDA = 60;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
 const post = (u, d) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d || {}) }).then(r => r.json());
 
-let D = [], TC = 449, est = {}, moneda = 'c', vista = '', tope = TANDA, consultado = {}, error = '', pendientes = [], reloj;
+let D = [], TC = 449, est = {}, moneda = 'c', vista = '', tope = TANDA, consultado = {}, error = '', pendientes = [], porLeer = null, reloj;
 let fav = new Set(); const off = new Set();
 try { fav = new Set(JSON.parse(localStorage.fav || '[]')); } catch {}
 
@@ -55,7 +55,7 @@ function barraCrautos(q) {
   if (!activa && !off.has('CRAutos')) {
     if (clave && consultado[clave] === false) h += `<span>Falta consultar CRAutos por «${esc(clave)}».</span><button id="ir">Buscar en CRAutos</button>`;
     else if (pendientes.length) {
-      const n = Math.min(pendientes.length, est.crautos?.tanda || 40, quedan);
+      const n = Math.min(pendientes.length, est.crautos?.tanda || 225, quedan);
       h += `<span>${pendientes.length} de CRAutos sin km leído con estos filtros.</span>` + (n ? `<button id="km">Leer km de ${n}</button>` : '<span>Se llegó al límite de consultas de hoy.</span>');
     } else if (!clave && !D.some(d => d.s === 'CRAutos')) h += '<span>Escriba una marca o modelo y presione Enter para incluir CRAutos.</span>';
   }
@@ -102,7 +102,7 @@ async function vigilar() {
   clearTimeout(reloj);
   try {
     const e = await fetch('api/estado').then(x => x.json());
-    if (e.version !== est.version) { if (e.tarea?.fin) consultado = {}; await cargar(); await revisarTexto(); }
+    if (e.version !== est.version) { if (e.tarea?.fin) consultado = {}; await cargar(); await revisarTexto(); seguirConKm(); }
   } catch { $('pie').innerHTML = '<p class="err">Se perdió la conexión con el buscador. ¿Está abierto en la terminal?</p>'; }
   const ocupado = (est.tarea && !est.tarea.fin) || est.actualizando?.length;
   reloj = setTimeout(vigilar, ocupado ? 2000 : 30000);
@@ -123,8 +123,28 @@ async function pedir(url, datos) {
   error = ''; const r = await post(url, datos);
   if (r.error) { error = r.error; pintar(); }
   vigilar();
+  return r;
 }
-const irCrautos = () => { const t = leer($('q').value, TC).texto; if (t.length > 1 && !off.has('CRAutos')) pedir('api/crautos', { q: t }); };
+// Tras buscar en CRAutos se lee el km de todos: primero los que cumplen los filtros, luego el resto.
+function leerKm(t) {
+  const w = leer(t, TC).palabras, antes = new Set(pendientes);
+  const resto = D.filter(d => d.s === 'CRAutos' && !d.ficha && !antes.has(d) && w.every(x => d.h.includes(x)));
+  const enlaces = [...pendientes.filter(d => w.every(x => d.h.includes(x))), ...resto].map(d => d.u);
+  if (enlaces.length) pedir('api/crautos/km', { enlaces });
+}
+function seguirConKm() {
+  const t = est.tarea;
+  if (!porLeer || !t?.fin || t.nombre !== porLeer) return;
+  const q = porLeer; porLeer = null;
+  if (!t.error) leerKm(q);
+}
+async function irCrautos() {
+  const t = leer($('q').value, TC).texto.slice(0, 80);
+  if (t.length < 2 || off.has('CRAutos')) return;
+  porLeer = t;
+  const r = await pedir('api/crautos', { q: t });
+  if (r.vigente) { porLeer = null; leerKm(t); } else if (r.error) porLeer = null;
+}
 
 $('q').oninput = escribir;
 $('q').onkeydown = e => { if (e.key === 'Enter') irCrautos(); };
