@@ -95,3 +95,19 @@ test('la lectura de km se detiene cuando se cancela', async () => {
   assert.equal(base.d.carros[u].ficha, false);
   assert.equal(base.d.cuota.n, undefined);
 });
+
+test('un corte de conexión se reintenta una vez; un rechazo del sitio no', async () => {
+  const { traer } = require('../lib/http'), original = global.fetch;
+  let n = 0;
+  try {
+    global.fetch = async () => { if (++n === 1) throw new TypeError('fetch failed'); return { ok: true, text: async () => 'bien' }; };
+    assert.equal(await traer('https://a.test/', { pausa: 1 }), 'bien');
+    assert.equal(n, 2);
+    n = 0; global.fetch = async () => { n++; return { ok: false, status: 403 }; };
+    await assert.rejects(traer('https://b.test/', { pausa: 1 }), /403/);
+    assert.equal(n, 1);
+    n = 0; global.fetch = async () => { n++; throw new TypeError('fetch failed'); };
+    await assert.rejects(traer('https://c.test/', { pausa: 1 }), /no se pudo conectar/);
+    assert.equal(n, 2);
+  } finally { global.fetch = original; }
+});
