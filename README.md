@@ -15,7 +15,7 @@ Se abre en <http://localhost:3000>; en local solo es accesible desde la misma co
 
 ## Render
 
-`master` se publica solo en Render. Defina la variable de entorno `CLAVE` para que pida contraseña (el usuario puede ser cualquiera); sin ella, cualquiera con el enlace puede usarlo. En el plan gratuito el disco se borra al dormirse, así que al despertar vuelve a leer los sitios y el tope diario de CRAutos empieza de cero.
+`master` se publica solo en Render. Allá siempre pide usuario y contraseña. Para cambiarlos, defina en Render las variables de entorno `CLAVE` y, si quiere, `USUARIO` (por defecto, `luis`). En el plan gratuito el disco se borra al dormirse, así que al despertar vuelve a leer los sitios y el tope diario de CRAutos empieza de cero.
 
 ## Sitios
 

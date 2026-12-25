@@ -65,14 +65,23 @@ async function liberar() {
 }
 
 const app = express();
-// Con CLAVE definida se pide usuario (cualquiera) y contraseña. Úsela siempre que esté en internet.
+// En Render siempre se pide usuario y contraseña; en la computadora, solo si se define CLAVE.
+// Aquí va únicamente el resultado cifrado de «usuario:contraseña». CLAVE (y USUARIO) lo reemplazan.
+const ACCESO = { sal: 'babdd5ff3585c0a1ac0a02af0792ebe0', hash: 'e4616f2b8bb7b3fbf7fc98c5223134200e92681b9dc4526c38ac6d96b9560211' };
 const huella = s => crypto.createHash('sha256').update(String(s)).digest();
+let aceptada = null; // evita repetir el cálculo lento en cada archivo
+function permitido(dato) {
+  if (process.env.CLAVE) return crypto.timingSafeEqual(huella(dato), huella(`${process.env.USUARIO || 'luis'}:${process.env.CLAVE}`));
+  if (aceptada && crypto.timingSafeEqual(huella(dato), aceptada)) return true;
+  if (!crypto.timingSafeEqual(crypto.scryptSync(dato, ACCESO.sal, 32), Buffer.from(ACCESO.hash, 'hex'))) return false;
+  aceptada = huella(dato);
+  return true;
+}
 app.use((req, res, sig) => {
-  if (!process.env.CLAVE) return sig();
+  if (!process.env.RENDER && !process.env.CLAVE) return sig();
   const [tipo, dato] = String(req.headers.authorization || '').split(' ');
-  const recibida = tipo === 'Basic' ? Buffer.from(dato || '', 'base64').toString().split(':').slice(1).join(':') : '';
-  if (crypto.timingSafeEqual(huella(recibida), huella(process.env.CLAVE))) return sig();
-  res.set('WWW-Authenticate', 'Basic realm="Buscador", charset="UTF-8"').status(401).send('Se necesita la clave');
+  if (tipo === 'Basic' && dato && permitido(Buffer.from(dato, 'base64').toString())) return sig();
+  res.set('WWW-Authenticate', 'Basic realm="Buscador", charset="UTF-8"').status(401).send('Se necesita usuario y contraseña');
 });
 app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
@@ -112,7 +121,6 @@ if (require.main === module) {
   const puerto = process.env.PORT || 3000;
   // En la computadora solo se abre localmente; en Render tiene que escuchar hacia afuera.
   app.listen(puerto, process.env.RENDER ? '0.0.0.0' : '127.0.0.1', () => {
-    if (process.env.RENDER && !process.env.CLAVE) console.warn('Sin CLAVE: cualquiera con el enlace puede usar el buscador');
     console.log(`Buscador en http://localhost:${puerto}`);
     revisar(); setInterval(revisar, 10 * 60e3);
   });

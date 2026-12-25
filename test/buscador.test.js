@@ -78,14 +78,18 @@ test('la clave protege todo el sitio cuando está definida', async () => {
   process.env.BASE = path.join(dir, 'c.json');
   const srv = require('../server').app.listen(0, '127.0.0.1');
   await new Promise(r => srv.once('listening', r));
-  const url = `http://127.0.0.1:${srv.address().port}`, con = c => ({ headers: { Authorization: 'Basic ' + Buffer.from('yo:' + c).toString('base64') } });
+  const url = `http://127.0.0.1:${srv.address().port}`, con = (c, u = 'luis') => ({ headers: { Authorization: 'Basic ' + Buffer.from(u + ':' + c).toString('base64') } });
   try {
     assert.equal((await fetch(url + '/api/carros')).status, 200);
     process.env.CLAVE = 'a:b';
     for (const r of ['/', '/api/carros', '/app.js']) assert.equal((await fetch(url + r)).status, 401);
     assert.equal((await fetch(url, con('otra'))).status, 401);
     assert.equal((await fetch(url, con('a:b'))).status, 200);
-  } finally { delete process.env.CLAVE; delete process.env.BASE; srv.closeAllConnections(); srv.close(); fs.rmSync(dir, { recursive: true }); }
+    assert.equal((await fetch(url, con('a:b', 'otro'))).status, 401);
+    delete process.env.CLAVE; process.env.RENDER = 'true'; // en Render nunca queda abierto
+    assert.equal((await fetch(url)).status, 401);
+    assert.equal((await fetch(url, con('otra'))).status, 401);
+  } finally { delete process.env.CLAVE; delete process.env.RENDER; delete process.env.BASE; srv.closeAllConnections(); srv.close(); fs.rmSync(dir, { recursive: true }); }
 });
 
 test('la lectura de km se detiene cuando se cancela', async () => {
