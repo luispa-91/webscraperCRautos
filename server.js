@@ -67,7 +67,7 @@ async function liberar() {
 const app = express();
 // En Render siempre se pide usuario y contraseña; en la computadora, solo si se define CLAVE.
 // Aquí va únicamente el resultado cifrado de «usuario:contraseña». CLAVE (y USUARIO) lo reemplazan.
-const ACCESO = { sal: 'babdd5ff3585c0a1ac0a02af0792ebe0', hash: 'e4616f2b8bb7b3fbf7fc98c5223134200e92681b9dc4526c38ac6d96b9560211' };
+const ACCESO = { sal: 'e66155628e7b62bfdf6dbfc7cd1da50a', hash: '52d042b2d191fe28c99ecfbba5bbe38c7876d6d367ff00cdb0d8793a4d410470' };
 const huella = s => crypto.createHash('sha256').update(String(s)).digest();
 let aceptada = null; // evita repetir el cálculo lento en cada archivo
 function permitido(dato) {
